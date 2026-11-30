@@ -27,7 +27,7 @@ fig-align: center
 
 ::: {.callout-note appearance="simple"}
 |  |  |
-|---|---|
+|----|----|
 | **MATLAB library** | [`cumbiah_landers_mat`](https://github.com/CUMBIAH/cumbiah_landers_mat) |
 | **Scripts used** | `locate_platform.m`, `locate_array.m`, `locateplatform.m` |
 | **PAMGuard version** | 2.02.18+ (viewer mode) |
@@ -37,28 +37,26 @@ fig-align: center
 
 {{< video https://www.youtube.com/watch?v=-yFiV9IhPIo >}}
 
-
 # Pre-requisites {#sec-prereq}
 
 ## Data {#data-pre}
 
 From the earlier tutorials you need:
 
--   the PAMGuard **binary store** and **database** for each lander, from [Tracking Porpoises with PAMGuard](pamguard.qmd). The boat calibration transients are marked as `bc` events in the database as part of this tutorial (@sec-pamguard);
--   the **GPS track of the boat** during the calibration trials;
--   *optional:* a time series of lander orientation from [Modelling lander movement](lander_movement.qmd), if a lander moved during the deployment.
+- the PAMGuard **binary store** and **database** for each lander, from [Tracking Porpoises with PAMGuard](pamguard.qmd). The boat calibration transients are marked as `bc` events in the database as part of this tutorial (@sec-pamguard);
+- the **GPS track of the boat** during the calibration trials;
+- *optional:* a time series of lander orientation from [Modelling lander movement](lander_movement.qmd), if a lander moved during the deployment.
 
+In MATLAB, each lander is described by a struct with the following fields (see @data-management for how it is built).
 
-In MATLAB, each lander is described by a struct with the following fields (see @data-management for how it is built). 
+- `landernumber`, which must not be empty;
+- `startTime`, which picks the calibration day;
+- `droplocation`, the centre of the coarse search when you pass `'gridcenter', data.droplocation`;
+- `sqlitedB`, with `rawsqlitedB` as a fallback. If the annotated database has no `bc` events, `locateplatform` warns and reads the calibration events from the raw one instead;
+- `binaryfolder`. This must contain PAMGuard's usual day folders (`yyyyMMdd`), because `locateplatform` reads the clicks from `binaryfolder/<calibration day>`;
+- `gpsfile`, a `.mat` file holding a table called `gpsdata` with columns `time` (datetime), `latitude` and `longitude`. This is the track of the boat making the transient sounds.
 
--   `landernumber`, which must not be empty;
--   `startTime`, which picks the calibration day;
--   `droplocation`, the centre of the coarse search when you pass `'gridcenter', data.droplocation`;
--   `sqlitedB`, with `rawsqlitedB` as a fallback. If the annotated database has no `bc` events, `locateplatform` warns and reads the calibration events from the raw one instead;
--   `binaryfolder`. This must contain PAMGuard's usual day folders (`yyyyMMdd`), because `locateplatform` reads the clicks from `binaryfolder/<calibration day>`;
--   `gpsfile`, a `.mat` file holding a table called `gpsdata` with columns `time` (datetime), `latitude` and `longitude`. This is the track of the boat making the transient sounds. 
-
-::: {.callout-note}
+::: callout-note
 Note that, because .gpx is a difficult format to work with sometimes, the GPS file of the boat track is a .mat file. There are lots of tools to convert GPS data online - use whatever works.
 :::
 
@@ -67,7 +65,7 @@ Note that, because .gpx is a difficult format to work with sometimes, the GPS fi
 The MATLAB side needs rather more on the path than the `cumbiah_landers_mat` repository alone.
 
 | Requirement | What it is needed for |
-|--------------------|----------------------------------------------------|
+|----|----|
 | [`cumbiah_landers_mat`](https://github.com/CUMBIAH/cumbiah_landers_mat) | The library itself: `locateplatform`, `getlanderdeploymentinfo`, `getlanderpaths` and the per-country functions behind them, `getlandersuperfolder` |
 | [PAMGuardMatlab](https://github.com/PAMGuard/PAMGuardMatlab) | The `pgmatlab` package, used to read the click waveforms and bearings out of the PAMGuard binary store |
 | [soundnetloc_mat](https://github.com/Sound-Net/soundnetloc_mat) | `grdsrch_pos`, `grdsrch_pos_hpr`, `st_loc_chi2`, `interpsrcloc`, `plot_chi2_surf`, `plot_clk_src_bearings` -- the grid search and its plotting helpers, `latLong2meters`, `latLong2bearing`, `getsuperfolder`, `getdefaultcols` |
@@ -85,10 +83,10 @@ To solve both, the boat ran a set of calibration maneuvers over the landers afte
 
 This tutorial covers the theory and workflow:
 
--   the theory behind the grid search (@sec-theory);
--   marking the cavitation transients as events in PAMGuard viewer mode (@sec-pamguard);
--   checking a single lander with `locate_platform.m` and reading the diagnostic plots (@sec-locate-platform);
--   running `locate_array.m` to locate every lander in a deployment and save the result (@sec-locate-array).
+- the theory behind the grid search (@sec-theory);
+- marking the cavitation transients as events in PAMGuard viewer mode (@sec-pamguard);
+- checking a single lander with `locate_platform.m` and reading the diagnostic plots (@sec-locate-platform);
+- running `locate_array.m` to locate every lander in a deployment and save the result (@sec-locate-array).
 
 # How the grid search works {#sec-theory}
 
@@ -96,23 +94,23 @@ This tutorial covers the theory and workflow:
 
 For every cavitation transient the lander detects, PAMGuard gives us two angles from the time delays between the four hydrophones:
 
--   a **horizontal bearing**, in the lander's own frame of reference; and
--   a **slant (vertical) angle**, the angle up towards the surface.
+- a **horizontal bearing**, in the lander's own frame of reference; and
+- a **slant (vertical) angle**, the angle up towards the surface.
 
 PAMGuard geo-references these angles *as if the lander were lying perfectly flat and pointing north*, because at this stage that is the only assumption available. The boat GPS track, interpolated to the time of each click, gives the true position of the source.
 
 That leaves six unknowns per lander:
 
-| Unknown | Notes |
-|--------------------|----------------------------------------------------|
-| Latitude, longitude | where the lander actually came to rest |
-| Heading | rotation about the vertical axis |
-| Pitch, roll | how the lander is tilted on the seabed |
-| Clock offset | the SoundTrap real time clock against the boat GPS |
+| Unknown             | Notes                                              |
+|---------------------|----------------------------------------------------|
+| Latitude, longitude | where the lander actually came to rest             |
+| Heading             | rotation about the vertical axis                   |
+| Pitch, roll         | how the lander is tilted on the seabed             |
+| Clock offset        | the SoundTrap real time clock against the boat GPS |
 
 Depth is *not* solved for. It is passed in as a known value (17 m for the Danish Great Belt landers) because the slant angle and the depth together are what give range.
 
-::: {.callout-important}
+::: callout-important
 ## The clock offset matters more than you would think
 
 The SoundTrap's real time clock is synchronised to GPS on deck before the lander goes in, but it drifts. The boat was moving at a few metres per second during the calibration lines, so a clock offset of a few seconds moves the assumed source position by tens of metres -- comparable to the error we are trying to measure. The offset is therefore fitted alongside the position rather than assumed to be zero.
@@ -133,14 +131,14 @@ The process is this:
 
 It is brute force, and unashamedly so. It can also be scaled up dimensionally, so instead of each grid point being a latitude, longtitude, it can be 5D grid of latitude,longitude,heading, pitch and roll. The appeal of this approach is that it is relatively simple and flexible: you only need to be able to predict the measurement for a given answer, which is straightforward geometry, and a normal consumer computer easily has the processor power to try tens of thousands of answers.
 
-::: {.callout-tip}
+::: callout-tip
 ## The surface shape is important
 
 Because every grid point gets a score, the output is not a single position -- it is a whole **surface** of scores, and that surface is an important way to diagnose whether the caclutated location is true. Plot it (as in @fig-coarse-grid and @fig-fine-grid) and you can see at a glance whether the solution is likely valid.
 
--   A **deep, narrow bowl** with the minimum in the middle means the data pin the lander down tightly. Move a few metres in any direction and the fit gets noticeably worse.
--   A **broad, flat basin** means many positions fit the data almost equally well. The "best" point is then barely better than its neighbours, and you should not believe it to the metre.
--   **Two separate bowls**, or a minimum pressed against the edge of the grid, means something is wrong -- usually that the true answer is outside the grid, or that the calibration events include something that is not cavitation.
+- A **deep, narrow bowl** with the minimum in the middle means the data pin the lander down tightly. Move a few metres in any direction and the fit gets noticeably worse.
+- A **broad, flat basin** means many positions fit the data almost equally well. The "best" point is then barely better than its neighbours, and you should not believe it to the metre.
+- **Two separate bowls**, or a minimum pressed against the edge of the grid, means something is wrong -- usually that the true answer is outside the grid, or that the calibration events include something that is not cavitation.
 :::
 
 The one real cost is that the work grows with the number of grid points multiplied by the number of clicks. That is why the search is done coarse-then-fine (@sec-passes) rather than at 1 m resolution over the whole sea area, and why the bearings are thinned first.
@@ -151,7 +149,7 @@ Every candidate solution is scored with a chi-squared: for each click, take the 
 
 A chi2 of 1 means the residuals are about the size of the assumed errors -- which is as good as it gets. Values of 1--3 are a good fit; a chi2 in the tens means something is wrong.
 
-::: {.callout-tip}
+::: callout-tip
 ## Bearings are thinned before the search
 
 Propeller cavitation produces an enormous number of transient detections, and, as noted above, the processing power required scales with grid points × clicks. `locateplatform` therefore keeps at most `maxbearings` bearings per second (default 5), spread evenly through each second, which is plenty to constrain six parameters and keeps the search to minutes rather than hours.
@@ -165,7 +163,7 @@ Propeller cavitation produces an enormous number of transient detections, and, a
 
 A grid of candidate positions is laid out around the drop position (or over the whole boat track if you do not constrain it) and the chi2 is evaluated at every grid point. The whole grid search is then repeated for each clock offset in `rtcoffset` (default −10 to +10 s in 0.5 s steps), and the offset that produces the lowest chi2 anywhere on its grid is taken as the true one.
 
-::: {.callout-note}
+::: callout-note
 ## Why the coarse pass uses only the slant angle
 
 The default `searchtype` is `'slant'`, so the coarse pass ignores the horizontal bearings entirely. This is deliberate: at this stage the heading is unknown, and an unknown heading rotates every horizontal bearing by the same unknown amount, making them useless for fixing position. The slant angle, on the other hand, is unaffected by heading (for a roughly level lander) and, combined with the known depth, gives the horizontal range to the boat. Range circles from boat positions all around the lander intersect at one point -- which is exactly what the coarse grid search finds.
@@ -181,7 +179,7 @@ The heading is taken as the *circular* mean of that difference, so that the wrap
 
 The last pass searches position, heading, pitch and roll simultaneously: a 1 m grid over ±30 m around the coarse position, crossed with heading, pitch and roll in 0.5° steps over ±10° (heading centred on the value from pass 2). This pass uses **both** the horizontal and slant angles, because now that the heading is being searched the horizontal bearings are informative again.
 
-::: {.callout-warning}
+::: callout-warning
 ## Why the heading is re-searched rather than applied
 
 The fine search uses the *raw* bearings and searches the heading around the pass 2 value, rather than pre-rotating the bearings by that heading and looking for pitch and roll on top. Heading, pitch and roll are a single rotation applied in that order; rotating by the heading first and then fitting a pitch and roll to the result would not give the true pitch and roll of the lander.
@@ -193,7 +191,7 @@ Before any of the above can run, the calibration transients have to be marked up
 
 This section assumes you have already built and run a PAMGuard configuration for the lander as described in [Tracking Porpoises with PAMGuard](pamguard.qmd) -- the click detector, the SoundTrap SWV sensor import, the database and the binary store all need to be in place, and the data must have been processed.
 
-::: {.callout-note}
+::: callout-note
 ## Cavitation is detected by the porpoise click detector
 
 The click detector is configured with an 80--150 kHz trigger band to pick out porpoise clicks, but propeller cavitation is broadband and easily loud enough to trigger in that band as well. You do not need a separate detector or a reprocessing run -- the transients are already in the binary store.
@@ -209,10 +207,10 @@ Right click on that block and select ***Centre Data Here*** to load it.
 
 ## Identifying the transients
 
-Switch to the ***Click Detector*** tab and look at the bearing-time display. The cavitation transients are unmistakable: a thick, continuous band of detections whose bearing sweeps smoothly as the boat drives past, rather than the short, sparse click trains of a porpoise. Most will be unclassified (black) because they are not porpoise-like, so make sure ***Unclassified clicks*** is ticked at the top of the display or you will not see them at all. 
+Switch to the ***Click Detector*** tab and look at the bearing-time display. The cavitation transients are unmistakable: a thick, continuous band of detections whose bearing sweeps smoothly as the boat drives past, rather than the short, sparse click trains of a porpoise. Most will be unclassified (black) because they are not porpoise-like, so make sure ***Unclassified clicks*** is ticked at the top of the display or you will not see them at all.
 
-::: {.callout-note}
-In fact, it's good these clicks are not porpoise like because their broadband nature means they produce very accurate time delays and so therefore accurate bearings 
+::: callout-note
+In fact, it's good these clicks are not porpoise like because their broadband nature means they produce very accurate time delays and so therefore accurate bearings
 :::
 
 Set the loaded duration to something generous (30 minutes) using the navigation dialog so that a whole calibration line is visible at once.
@@ -221,7 +219,7 @@ Set the loaded duration to something generous (30 minutes) using the navigation 
 
 ## Marking them up
 
-Use the area selection tool exactly as for a porpoise click train: double click on the bearing--time display, draw a polygon around the transients, and join the ends of the dotted line so the selected area goes grey (you can also just draw a box). Then right click inside the grey area and select ***Label Clicks*** (or press *Ctrl+L*). Do this for in the bearing time display and then move to the slant angle display (right click) - remove clicks which are not part of the smooth bearing change - we only want to reduce false bearings if possible. 
+Use the area selection tool exactly as for a porpoise click train: double click on the bearing--time display, draw a polygon around the transients, and join the ends of the dotted line so the selected area goes grey (you can also just draw a box). Then right click inside the grey area and select ***Label Clicks*** (or press *Ctrl+L*). Do this for in the bearing time display and then move to the slant angle display (right click) - remove clicks which are not part of the smooth bearing change - we only want to reduce false bearings if possible.
 
 ![Marking out a run of cavitation transients with the area selector.](../images/locatelanders/placeholder_areaselect.png){#fig-mark-area}
 
@@ -233,16 +231,15 @@ Once and event is marked out it should look something like this.
 
 ![A marked click train](../images/locatelanders/placeholder_transients_event.png){#fig-mark-transients-event}
 
-Note that this is just one section of a calibration trial. As many of the passes as possible should be marked out and all the marked clicks should be a 'bc' event type. 
+Note that this is just one section of a calibration trial. As many of the passes as possible should be marked out and all the marked clicks should be a 'bc' event type.
 
-
-::: {.callout-tip}
+::: callout-tip
 ## What to include and what to leave out
 
--   **Cover the whole calibration, not just the best line.** The grid search is constrained by the boat approaching the lander from a range of directions, so bearings from all the lines together are worth far more than a lot of bearings from one line.
--   **Include the overhead passes.** They look messy -- the slant angle swings through its full range in a few seconds -- but they are the most informative clicks in the whole dataset for fixing position.
--   **Do not get too obsessed with whether individual clicks should be removed or added** The search is a least-squares fit over thousands of bearings, so a scattering of echoes and bad time delays is averaged out. Taking ages to agonise over each clicks is not worth the effort.
--   **Several events are fine.** `locateplatform` pools every `bc` event in the day folder, so one huge event or mutliple events per pass are fine. 
+- **Cover the whole calibration, not just the best line.** The grid search is constrained by the boat approaching the lander from a range of directions, so bearings from all the lines together are worth far more than a lot of bearings from one line.
+- **Include the overhead passes.** They look messy -- the slant angle swings through its full range in a few seconds -- but they are the most informative clicks in the whole dataset for fixing position.
+- **Do not get too obsessed with whether individual clicks should be removed or added** The search is a least-squares fit over thousands of bearings, so a scattering of echoes and bad time delays is averaged out. Taking ages to agonise over each clicks is not worth the effort.
+- **Several events are fine.** `locateplatform` pools every `bc` event in the day folder, so one huge event or mutliple events per pass are fine.
 :::
 
 Once the events are saved, the annotated database (`lander<N>_<Site>_database_annotated.sqlite3`, e.g. `lander1_Denmark_database_annotated.sqlite3`) holds the calibration events and the binary store holds the clicks themselves. That is everything the MATLAB side needs.
@@ -269,13 +266,13 @@ The `gridlims`/`gridcenter` pair restricts the coarse search to ±40 m around th
 results = locateplatform(data, 'depth', 17);
 ```
 
-::: {.callout-tip}
+::: callout-tip
 ### Useful options
 
 The full set is in `help locateplatform`; these are the ones you will actually reach for.
 
 | Option | Default | When to change it |
-|-----------------|-----------|---------------------------------|
+|----|----|----|
 | `depth` | `17` | Different site or a different water depth |
 | `gridlims`, `gridcenter` | `[]` | Almost always -- restrict the coarse search around the drop position |
 | `rtcoffset` | `-10:0.5:10` | If the chi2-vs-offset curve does not have a minimum inside the range |
@@ -391,7 +388,7 @@ results = locateplatform(data, 'depth', 17, ...
     'setlocation', [54.7478397, 12.5337717]);
 ```
 
-The coarse position search is skipped, so @fig-coarse-grid is not drawn, but every other figure still applies -- and @fig-fine-bearings will tell you soon enough whether the forced position is accurate. 
+The coarse position search is skipped, so @fig-coarse-grid is not drawn, but every other figure still applies -- and @fig-fine-bearings will tell you soon enough whether the forced position is accurate.
 
 # Data management {#data-management}
 
@@ -402,7 +399,7 @@ The main script takes a struct of data paths see @data-pre - MATLAB needs to kno
 Two functions are called from the scripts to get a data struct for a lander (@data-pre), and each one passes the work on to a function for the right country:
 
 | Function | What it does | How it finds the country |
-|--------------------|---------------------------|---------------------------|
+|----|----|----|
 | `getlanderdeploymentinfo(lander, deployment, country)` | Turns a lander number and a deployment number into a start time, an end time, a SoundTrap serial and the hydrophone IDs | The `country` input. A `switch` sends `'Denmark'`, `'Germany'` or `'Sweden'` to `getdanishlanderdeploymentinfo`, `getgermanlanderdeploymentinfo` or `getswedishlanderdeploymentinfo` |
 | `getlanderpaths(serial, time)` | Turns a serial and a time into the full `data` struct, including every file path | It doesn't need telling. It tries `getdanishlanderpaths`, `getgermanlanderpaths` and `getswedishlanderpaths` in turn and takes the first one that recognises the SoundTrap |
 
@@ -419,14 +416,13 @@ data = getlanderpaths(serialnumber, startTime);
 
 The search in `getlanderpaths` relies on one rule: a country's `get*landerpaths` function must return `cumbiahdatadefaults()` (a struct with an empty `landernumber`) for a SoundTrap it does not know, rather than raising an error. That is how `getlanderpaths` knows to move on to the next country. If no country recognises the SoundTrap, `getlanderpaths` returns the same empty struct, so check `isempty(data.landernumber)`.
 
-
 ### One folder per country {#sec-one-folder-per-country}
 
-Each country needs to populate it's own data management function which points to the PAMGuard database, binary file folder and metadata for a lander. From here we will take the Danish deployementsas an example.The Danish folder structure is. 
+Each country needs to populate it's own data management function which points to the PAMGuard database, binary file folder and metadata for a lander. From here we will take the Danish deployementsas an example.The Danish folder structure is.
 
 Inside a country folder, the Danish layout is:
 
-```
+```         
 Denmark/
     Lander settings <revision>.xlsx
     GPS/
@@ -440,22 +436,21 @@ Denmark/
             PAMBinary_sud_sensor/                        <- data.sensorbinaryfolder
 ```
 
-The data is organised **by lander, not by deployment**. A lander keeps the same SoundTrap for the whole project, and every deployment of it is processed into one PAMGuard database and one binary store. So `data.sqlitedB` and `data.binaryfolder` are the same for every deployment of a given lander; only the times and positions change. 
+The data is organised **by lander, not by deployment**. A lander keeps the same SoundTrap for the whole project, and every deployment of it is processed into one PAMGuard database and one binary store. So `data.sqlitedB` and `data.binaryfolder` are the same for every deployment of a given lander; only the times and positions change.
 
 Behind the Danish functions sit three helpers:
 
 | Function | What it does |
-|--------------------|----------------------------------------------------|
+|----|----|
 | `getlandersuperfolder(country)` | Returns the country's folder: the Dropbox root from `getsuperfolder` (soundnetloc_mat), which picks it by the machine's hostname, followed by `2026-27_CUMBIAH/landers/<country>`. Defaults to `'Denmark'` |
 | `cumbiahlandertable` | Reads the Danish settings spreadsheet into one entry per (lander, deployment) pair that was actually deployed |
 | `cumbiahdatadefaults` | The empty `data` struct: every field a lander record has, set to a neutral default |
 
-These are then used to populate the two crucial data management functions,  `getlanderpaths.m` and `getlanderdeploymentinfo.m`.
+These are then used to populate the two crucial data management functions, `getlanderpaths.m` and `getlanderdeploymentinfo.m`.
 
-`getlanderpaths` needs a time as well as a SoundTrap serial number and then return paths to the data. In `getdanishlanderpaths` the paths are written out lander by lander in the local function.  `getlanderpaths` then iterates through all the different countries  `get*landerpaths` functions returning the correct values - this means other functions need minimal code changes. 
+`getlanderpaths` needs a time as well as a SoundTrap serial number and then return paths to the data. In `getdanishlanderpaths` the paths are written out lander by lander in the local function. `getlanderpaths` then iterates through all the different countries `get*landerpaths` functions returning the correct values - this means other functions need minimal code changes.
 
-`getlanderdeploymentinfo.m` returns a SoundTrap serial number and a deployment time for a given deployment number, lander ID and country flag. For example, deployment `1`, lander `1` and country `'Denmark'` would return the serial number of the SoundTrap and deployment time for lander 1 in the first Danish deployment. These feed into `getlanderpaths`. Essentially, this function makes it easier for a user to identify serial numbers and deployment times. Again each country is responsible for populating their own  `get*landerdeploymentinfo.m` function. In `getdanishlanderdeploymentinfo` for an example,  `cumbiahlandertable` reads the required metadata from a spreadsheet, however, it can just as easily be hard coded into the function if that's the way you want to do things.  
-
+`getlanderdeploymentinfo.m` returns a SoundTrap serial number and a deployment time for a given deployment number, lander ID and country flag. For example, deployment `1`, lander `1` and country `'Denmark'` would return the serial number of the SoundTrap and deployment time for lander 1 in the first Danish deployment. These feed into `getlanderpaths`. Essentially, this function makes it easier for a user to identify serial numbers and deployment times. Again each country is responsible for populating their own `get*landerdeploymentinfo.m` function. In `getdanishlanderdeploymentinfo` for an example, `cumbiahlandertable` reads the required metadata from a spreadsheet, however, it can just as easily be hard coded into the function if that's the way you want to do things.
 
 ### Data format
 
@@ -464,7 +459,7 @@ The `data` struct returned by `getlanderpaths` should have a minimum format as s
 **What and when**
 
 | Field | Type | Contents |
-|--------------------|------------|----------------------------------------------|
+|----|----|----|
 | `landernumber` | double | The lander number, as that country numbers its landers. Empty means "no lander found" -- see above |
 | `deployment` | double | The deployment number within that country, e.g. for Denmark 1 = Oct 24, 2 = Feb 25, 3 = June 25 |
 | `serialnumber` | double | The SoundTrap ST640 ID, e.g. `8690`. Unique across the whole project |
@@ -474,17 +469,17 @@ The `data` struct returned by `getlanderpaths` should have a minimum format as s
 
 **Where**
 
-| Field | Type | Contents |
-|--------------------|------------|----------------------------------------------|
-| `droplocation` | 1×2 double | `[lat lon]` where the lander was dropped |
-| `retrievelocation` | 1×2 double | `[lat lon]` where it was picked up |
+| Field              | Type       | Contents                                 |
+|--------------------|------------|------------------------------------------|
+| `droplocation`     | 1×2 double | `[lat lon]` where the lander was dropped |
+| `retrievelocation` | 1×2 double | `[lat lon]` where it was picked up       |
 
 Positions are decimal degrees, WGS84, always in the order `[lat lon]`, with longitude **east positive**.
 
 **The instrument**
 
 | Field | Type | Contents |
-|--------------------|------------|----------------------------------------------|
+|----|----|----|
 | `hydrophoneIDs` | 4×1 double | Hydrophone serial numbers, indexed by SoundTrap channel: `hydrophoneIDs(2)` is the hydrophone on channel 2 |
 | `hydrophonecolours` | 4×1 string | Hydrophone colour markings, indexed by channel in the same way |
 | `dutycycle` | double | The recording duty cycle |
@@ -494,7 +489,7 @@ Positions are decimal degrees, WGS84, always in the order `[lat lon]`, with long
 **Data paths**
 
 | Field | Type | Contents |
-|--------------------|------------|----------------------------------------------|
+|----|----|----|
 | `sqlitedB` | char | The annotated PAMGuard database -- the one to analyse from |
 | `rawsqlitedB` | char | The database as PAMGuard wrote it |
 | `binaryfolder` | char | The PAMGuard binary store (clicks and so on) |
@@ -504,20 +499,19 @@ Positions are decimal degrees, WGS84, always in the order `[lat lon]`, with long
 
 The paths are full paths, rooted on `getlandersuperfolder(country)`. Nothing checks that they exist: a lander that has not been processed yet returns the paths its data *will* have.
 
-**What the localisation actually uses.** `locateplatform` needs only some of these fields, so they are the ones to get right first when you set up a new country: - see @data-pre. 
+**What the localisation actually uses.** `locateplatform` needs only some of these fields, so they are the ones to get right first when you set up a new country: - see @data-pre.
 
 The rest -- hydrophones, releaser, CPOD, sensor data -- is carried along for other analyses.
 
-
-::: {.callout-important}
+::: callout-important
 ### Serial numbers must be unique
 
 `getlanderpaths` takes the first country that recognises a SoundTrap at a given time. If the same serial number were in two countries' spreadsheets with overlapping deployment windows, it would silently return the first one in the list. That cannot happen with SoundTraps - one instrument cannot be in two seas at once but it can happen through a typo in a serial number, so check new spreadsheets against the existing ones.
 :::
 
-### The` superfolder` function and new machines
+### The`superfolder` function and new machines
 
-`getsuperfolder` provides a root name for the Danish data. You will see it's used in the `getdanishlanderpaths` and `getdanish landerdeploymentinfo.m`. This is a super useful if say using a cloud storage and a root path to the cloud storage folder means it's easy to switch the name of paths on different machines. 
+`getsuperfolder` provides a root name for the Danish data. You will see it's used in the `getdanishlanderpaths` and `getdanish landerdeploymentinfo.m`. This is a super useful if say using a cloud storage and a root path to the cloud storage folder means it's easy to switch the name of paths on different machines.
 
 ### Checking it worked
 
@@ -530,7 +524,7 @@ data = getlanderpaths(sn, t0)
 isfile(data.sqlitedB), isfolder(data.binaryfolder), isfile(data.gpsfile)
 ```
 
-::: {.callout-warning}
+::: callout-warning
 ### If MATLAB cannot find the data
 
 `getlanderpaths` does not check that any path exists -- a lander that has not been processed yet returns the path its data *will* have. If the localisation fails with a missing-file error, check `data.sqlitedB`, `data.binaryfolder` and `data.gpsfile` against what is actually on disk before looking anywhere else.
@@ -569,13 +563,13 @@ reextractbathy = false;  % force the bathymetry to be cut from the grid again
 The localisation is slow -- minutes per lander -- so the results are cached:
 
 | File | Contents |
-|--------------------|----------------------------------------------------|
+|----|----|
 | `lander_array_locations_dep<N>.mat` | `locstable`, one row per lander, in the lander super folder |
 | `bathymetry/lander_array_bathymetry_dep<N>.mat` | The bathymetry square cut out around the landers |
 
 `locstable` holds `landernumber`, `location`, `locationfine`, `hprfinal`, `headingoffset`, `headingstd`, `rtctimeoffset`, `chi2` and `chi2fine` for each lander. It is reloaded on the next run unless `recalculate` is `true`, or the lander list or depth have changed.
 
-::: {.callout-important}
+::: callout-important
 ## The full results are not saved
 
 The complete `locateplatform` output for each lander -- including the chi2 surfaces, which can run to gigabytes -- stays in the workspace as the cell array `results` and is deliberately not written to disk. If you want to re-examine a surface, you need it from the run that produced it, or you re-run that lander in `locate_platform.m`.
@@ -601,9 +595,9 @@ and then draws the array over the seabed.
 
 ![Drop and calculated positions of the CUMBIAH landers, deployment 1, plotted in metres east and north of the mean drop position over the KattegatSouth depth model. Open circles are drop positions, filled circles are calculated positions, and the dotted line between each pair shows how far the lander moved on the way down.](../images/lander_array_example.png){#fig-array}
 
-The legend provides the distance between the drop and the calculated position for each lander, and for each *pair* of landers it gives the separation between their calculated positions. The inter-lander distances should be roughly the same as the intended lander array design for SAMBAH 2 --  roughly 30 m triangles.
+The legend provides the distance between the drop and the calculated position for each lander, and for each *pair* of landers it gives the separation between their calculated positions. The inter-lander distances should be roughly the same as the intended lander array design for SAMBAH 2 -- roughly 30 m triangles.
 
-In @fig-array, lander 1 landed within a few metres of where it was dropped, while landers 2 and 3 moved ~14 m and 20 m south respectively. That is not an artefact: assuming the drop positions would have put every bearing from lander 2 and 3 nearly up to 20 m out.
+In @fig-array, lander 1 landed within a few metres of where it was dropped, while landers 2 and 3 moved \~14 m and 20 m south respectively. That is not an artefact: assuming the drop positions would have put every bearing from lander 2 and 3 nearly up to 20 m out.
 
 Set `plotgps = true` to drape the boat's GPS track over the seabed as well, which is a quick way of seeing what geometry each lander's calibration actually had.
 
@@ -626,6 +620,6 @@ The calculated position plotted for that lander is then the one you set, with on
 With every lander in a deployment located and oriented, the bearings from each lander can be geo-referenced and matched clicks crossed between landers. `locate_array.m` saves (@sec-array-saved):
 
 | Output | Used in |
-|--------------------|----------------------------------------------------|
+|----|----|
 | `lander_array_locations_dep<N>.mat` in the lander super folder: `locstable`, one row per lander, with `landernumber`, `location` and `locationfine` (position), `hprfinal` (heading, pitch and roll), `headingoffset`, `headingstd`, `rtctimeoffset` (the clock offset), `chi2` and `chi2fine` | [Localise Porpoises](localiseporpoises.qmd), and [Propagation](propagation.qmd) for the position and depth of the array |
 | `bathymetry/lander_array_bathymetry_dep<N>.mat`: the seabed depth around the array | [Localise Porpoises](localiseporpoises.qmd) |
