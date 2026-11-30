@@ -341,7 +341,6 @@ Within about 100 m of the array the two sets of tracks mostly agree in depth to 
 - **One hydrophone depth per table.** A lander at a different depth is looked up as if the porpoise were the same height above it, so keep `hdepth` close to the real lander depth, or make a table per depth.
 - **Direct path only.** Surface and seabed echoes are not in the table. Echoes are removed earlier, when tracking (see [Automatic Porpoise Bearing Tracks](multitrack.qmd)).
 - **Profiles are snapshots.** A profile measured months from the encounter (as for Danish deployment 1) is a best guess. If profiles from different times give very different tracks, treat depths beyond 100 m with caution.
-- **Future work.** The travel times `tau` could be used for time delays between landers, and the ray tracing could be built into the particle filter's location model directly.
 
 # Outputs for next section {#sec-outputs}
 
