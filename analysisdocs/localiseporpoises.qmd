@@ -36,22 +36,7 @@ fig-align: center
 | **Output** | `<name>_loctracks.mat`, struct array `loctracks` |
 :::
 
-```{=html}
-<!--
-  YOUTUBE VIDEO PLACEHOLDER
-  This is for the tutorial video (not the dive track movie, which is embedded
-  in @sec-movie). Replace the callout below with the Quarto video shortcode and
-  the YouTube link of the tutorial video, written the same way as on the other
-  tutorial pages, e.g.  video https://www.youtube.com/watch?v=<VIDEO_ID>
-  inside {{< and >}}.
--->
-```
-
-::: callout-important
-## Video placeholder
-
-Video to be added soon.
-:::
+{{< video https://www.youtube.com/watch?v=yau-RGzfKf4 >}}
 
 # Pre-requisites {#sec-prereq}
 
