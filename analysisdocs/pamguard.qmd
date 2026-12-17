@@ -295,9 +295,14 @@ Once happy with the click bearings settings reprocess the entire dataset using t
 
 # Annotating clicks {#sec-annotating}
 
-Now that we have classified clicks, we can efficiently navigate to interesting sections of the dataset and manually annotate events. This can be done click-by-click, or by storing multiple clicks belonging to the same event in a single move.
+Now that we have classified clicks, we can efficiently navigate to interesting sections of the dataset and manually annotate events. This can be done click-by-click, or by storing multiple clicks belonging to the same event by drawing a box or a polygon. Note that [Automatic Porpoise Bearing Tracks](multitrack.qmd) describes how this can be done automtically, with a manual annotation then used to update automtically detected clicks trains. 
 
-Go to an interesting section of data using the ***Data Map*** as described above, then look at the bearing/time display in the Click Detection tab. Scroll through until you find detections that looks like they should be saved as porpoise detections (anything including red triangle, although beware false positives and false negatives). The figure here shows a porpoise click train which needs to be marked and stored to the database.
+For marking out porpoise clicks, the first thing to do is to find an interesting section of data - this is done using the ***Data Map*** as described above, then look at the bearing/time display in the Click Detection tab. Scroll through until you find clicks that looks like they should be saved as porpoise detections (anything including red triangle, although beware false positives and false negatives). The figure here shows a porpoise click train which needs to be marked and stored to the database.
+
+::: {.callout-tip}
+Note that when are annotating clicks, our aim is to mark out the clicks of a single individual. On a bearing time display, the click trains from a single animal will slowly change over time. If two or more animals are present click trains are likely separated by bearing and individual animals can still usually be identified, although it can be difficult to accurately track indivduals over long time periods, especially if their tracks cross. 
+:::
+
 
 ![A click train that needs to be annotated.](../images/pamguard/image37.png){#fig-34}
 
@@ -363,9 +368,9 @@ Note: if you recalculate the click bearings automatically all manual time delay 
 
 ## Manual annotation standards
 
-Because we are localising and click-train algorithms are currently not as well developed as the bioacoustics community would like, it will be necessary to take a semi-automated approach to processing data i.e. we will need to manually annotate all porpoise click trains using the tools described in the previous sections. It is important to have a consistent way of defining what an event is:
+Because we are localising and click-train algorithms are currently not as well developed as the bioacoustics community would like, it may be necessary to take a semi-automated approach to processing data. There are two options here - we can use the automated detector in the  [Automatic Porpoise Bearing Tracks](multitrack.qmd) tutorial and then fix any errors manually or manually annotate all porpoise click trains using the tools described in the previous sections. If manually annotating, it is important to have a consistent way of defining what an event is:
 
-- Mark one event per animal, with the event type `pp`.
+- Mark one event per individual animal (by using slowly changing  bearing tracks), with the event type `pp`.
 
 - Start a new event if there have been no porpoise clicks within a track for 30 seconds.
 
